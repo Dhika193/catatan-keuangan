@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Catatan Belanja</title>
 <meta name="theme-color" content="#1d3fa8">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Catatan">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
 <style>
 :root{--bg:#eef1f7;--paper:#fff;--ink:#16203a;--mut:#6b7590;--blue:#1d3fa8;--onblue:#fff;--line:#cfd7ea;--up:#0e7a56;--down:#c9302c;--upbg:#e1f4ec;--downbg:#fbe5e3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
@@ -69,6 +75,10 @@ dialog form{display:grid;gap:10px}
 #pp{width:84px;height:84px;object-fit:cover;border-radius:12px}
 #jk{font-weight:800;font-size:18px;padding:4px 0}
 #jk.m{font-weight:400;font-size:13px;color:var(--mut)}
+.rpw{display:block;position:relative;margin-top:3px}
+.rpw::before{content:"Rp";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut);font-weight:600;font-size:15px}
+.rpw input{padding-left:38px;margin-top:0}
+.lb{display:block;font-size:12.5px;color:var(--mut);font-weight:600;margin-bottom:6px}
 button:disabled{opacity:.4;cursor:not-allowed}
 #toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
@@ -105,7 +115,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   <form id="fj">
     <h2>Jual barang?</h2>
     <p id="jt"></p>
-    <label>Uang pelanggan<input id="jp" type="number" min="0" step="any" inputmode="numeric" placeholder="0"></label>
+    <label>Uang pelanggan<span class="rpw"><input class="rpi" id="jp" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></span></label>
     <button type="button" class="ghost" id="jpas">Uang pas</button>
     <div id="jk" class="m"></div>
     <div class="bt"><button type="button" class="ghost" id="no2">TIDAK</button><button id="yes2">IYA</button></div>
@@ -115,10 +125,12 @@ button:disabled{opacity:.4;cursor:not-allowed}
   <form id="fp">
     <h2 id="pt">Tambah barang</h2>
     <label>Nama barang<input name="n" required autocomplete="off"></label>
-    <label>Gambar (boleh dikosongkan)<input id="pf" type="file" accept="image/*"></label>
+    <div><span class="lb">Gambar (boleh dikosongkan)</span>
+      <div class="bt"><button type="button" class="ghost" id="pcam">Foto pakai kamera</button><button type="button" class="ghost" id="pgal">Pilih dari galeri</button></div>
+      <input id="pf" type="file" accept="image/*" hidden><input id="pfc" type="file" accept="image/*" capture="environment" hidden></div>
     <div class="pv" id="pw" hidden><img id="pp" alt="Gambar barang"><button type="button" class="x" id="pg">Hapus gambar</button></div>
-    <label>Harga modal/pcs<input name="b" type="number" min="0" step="any" inputmode="decimal" placeholder="0" required></label>
-    <label>Harga jual/pcs<input name="s" type="number" min="0" step="any" inputmode="decimal" placeholder="0" required></label>
+    <label>Harga modal/pcs<span class="rpw"><input class="rpi" name="b" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required></span></label>
+    <label>Harga jual/pcs<span class="rpw"><input class="rpi" name="s" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required></span></label>
     <div class="bt"><button type="button" class="ghost" id="px">Batal</button><button>Simpan</button></div>
     <button type="button" class="x" id="pd" hidden>Hapus barang</button>
   </form>
@@ -126,8 +138,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <dialog id="de">
   <form id="fe">
     <h2>Edit catatan</h2>
-    <label>Total modal<input name="b" type="number" min="0" step="any" inputmode="decimal" required></label>
-    <label>Total jual<input name="s" type="number" min="0" step="any" inputmode="decimal" required></label>
+    <label>Total modal<span class="rpw"><input class="rpi" name="b" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required></span></label>
+    <label>Total jual<span class="rpw"><input class="rpi" name="s" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required></span></label>
     <label>Tanggal<input name="d" type="date" required></label>
     <div class="bt"><button type="button" class="ghost" id="cx">Batal</button><button>Simpan</button></div>
   </form>
@@ -142,7 +154,10 @@ const SUPABASE_KEY = 'sb_publishable_-GIvnydp0obagS7zdmwJiQ_CJyK6Cqt';
 // ===================================================================
 
 const $ = s => document.querySelector(s);
-const rp = n => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');
+const rp = n => 'Rp ' + Math.round(n || 0).toLocaleString('id-ID');
+const money = s => { const d = String(s).replace(/\D/g, ''); return d ? Number(d).toLocaleString('id-ID') : ''; };
+const num = s => Number(String(s).replace(/\D/g, '')) || 0;
+const fmt = n => money(Math.round(n || 0));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fd = d => new Date(d).toLocaleDateString('id-ID', {day:'numeric', month:'short', year:'numeric'});
 const nf = n => String(+(+n).toFixed(2)).replace('.', ',');
@@ -247,8 +262,8 @@ function shrink(file, max = 160) {
 function openP(p) {
   pid = p ? p.id : null; const f = $('#fp').elements;
   $('#pt').textContent = p ? 'Edit barang' : 'Tambah barang';
-  f.n.value = p ? p.name : ''; f.b.value = p ? p.buy_price : ''; f.s.value = p ? p.sell_price : '';
-  pimg = undefined; $('#pf').value = ''; showImg(p && p.image);
+  f.n.value = p ? p.name : ''; f.b.value = p ? fmt(p.buy_price) : ''; f.s.value = p ? fmt(p.sell_price) : '';
+  pimg = undefined; $('#pf').value = $('#pfc').value = ''; showImg(p && p.image);
   $('#pd').hidden = !p; $('#dp').showModal();
 }
 
@@ -270,7 +285,7 @@ document.addEventListener('click', async e => {
     }
     else if (a === 'edit') {
       const s = sales.find(x => x.id === id), f = $('#fe').elements; eid = id;
-      f.b.value = s.total_buy; f.s.value = s.total_sell;
+      f.b.value = fmt(s.total_buy); f.s.value = fmt(s.total_sell);
       f.d.value = new Date(s.created_at).toLocaleDateString('sv-SE'); $('#de').showModal();
     }
     else if (a === 'dels') ask('Hapus catatan ini?', async () => { try { await q(db.from('sales').delete().eq('id', id)); load(); } catch (e) {} });
@@ -283,7 +298,7 @@ $('#s').oninput = renderItems;
 
 $('#fp').onsubmit = async e => {
   e.preventDefault(); if (!configured) return toast('Isi konfigurasi Supabase dulu');
-  const d = new FormData(e.target), b = d.get('b'), s = d.get('s'), row = {name: d.get('n').trim(), buy_price: +b, sell_price: +s};
+  const d = new FormData(e.target), b = d.get('b'), s = d.get('s'), row = {name: d.get('n').trim(), buy_price: num(b), sell_price: num(s)};
   if (!row.name || b === '' || s === '' || !(row.buy_price >= 0) || !(row.sell_price >= 0)) return toast('Harga modal dan harga jual wajib diisi dengan angka');
   if (pimg !== undefined) row.image = pimg;
   try {
@@ -292,22 +307,29 @@ $('#fp').onsubmit = async e => {
   } catch (err) {}
 };
 $('#px').onclick = () => $('#dp').close();
-$('#pf').onchange = async e => {
+const onImg = async e => {
   const f = e.target.files[0]; if (!f) return;
   try { pimg = await shrink(f); showImg(pimg); } catch (err) { toast(err.message); }
 };
-$('#pg').onclick = () => { pimg = null; $('#pf').value = ''; showImg(null); };
+$('#pf').onchange = $('#pfc').onchange = onImg;
+$('#pcam').onclick = () => $('#pfc').click();
+$('#pgal').onclick = () => $('#pf').click();
+$('#pg').onclick = () => { pimg = null; $('#pf').value = $('#pfc').value = ''; showImg(null); };
 function calcJ() {
   const v = $('#jp').value, k = $('#jk'), ok = $('#yes2');
   if (v === '') { k.className = 'm'; k.textContent = 'Isi uang pelanggan untuk melihat kembalian'; ok.disabled = false; return; }
-  const d = +v - jc.ts; ok.disabled = d < 0;
+  const d = num(v) - jc.ts; ok.disabled = d < 0;
   k.className = d < 0 ? 'dn' : 'up'; k.textContent = d < 0 ? 'Uang kurang ' + rp(-d) : 'Kembalian ' + rp(d);
 }
-$('#jp').oninput = calcJ;
-$('#jpas').onclick = () => { $('#jp').value = jc.ts; calcJ(); };
+document.addEventListener('input', e => {
+  if (!e.target.classList.contains('rpi')) return;
+  e.target.value = money(e.target.value);
+  if (e.target.id === 'jp') calcJ();
+});
+$('#jpas').onclick = () => { $('#jp').value = fmt(jc.ts); calcJ(); };
 $('#no2').onclick = () => $('#dj').close();
 $('#fj').onsubmit = async e => {
-  e.preventDefault(); const v = $('#jp').value, paid = v === '' ? null : +v, {it, tb, ts} = jc;
+  e.preventDefault(); const v = $('#jp').value, paid = v === '' ? null : num(v), {it, tb, ts} = jc;
   try {
     await q(db.from('sales').insert({total_buy: tb, total_sell: ts, paid,
       items: it.map(p => ({name: p.name, qty: qty[p.id], buy_price: p.buy_price, sell_price: p.sell_price}))}));
@@ -323,7 +345,7 @@ $('#pd').onclick = () => {
 $('#fe').onsubmit = async e => {
   e.preventDefault(); const d = new FormData(e.target);
   try {
-    await q(db.from('sales').update({total_buy: +d.get('b') || 0, total_sell: +d.get('s') || 0, created_at: new Date(d.get('d') + 'T12:00:00').toISOString()}).eq('id', eid));
+    await q(db.from('sales').update({total_buy: num(d.get('b')), total_sell: num(d.get('s')), created_at: new Date(d.get('d') + 'T12:00:00').toISOString()}).eq('id', eid));
     $('#de').close(); toast('Catatan diperbarui'); load();
   } catch (err) {}
 };
