@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catatan Belanja</title>
+<meta name="theme-color" content="#1d3fa8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#eef1f7;--paper:#fff;--ink:#16203a;--mut:#6b7590;--blue:#1d3fa8;--onblue:#fff;--line:#cfd7ea;--up:#0e7a56;--down:#c9302c;--upbg:#e1f4ec;--downbg:#fbe5e3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1424;--paper:#171e33;--ink:#e8ecf8;--mut:#8f9bbd;--blue:#7c9bff;--onblue:#0f1424;--line:#2b3556;--up:#4fd1a1;--down:#ff8a82;--upbg:#12372c;--downbg:#40201f}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Bricolage Grotesque",system-ui,sans-serif;font-variant-numeric:tabular-nums;padding-bottom:170px}
+main,header{max-width:560px;margin:0 auto;padding:0 16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:24px;font-weight:800;margin:18px 0 14px;letter-spacing:-.02em}
+h2{font-size:17px;margin:0;font-weight:800}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;background:var(--blue);color:var(--onblue);font-weight:600}
+button.ghost{background:transparent;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input{font:16px inherit;width:100%;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+label{display:block;font-size:12.5px;color:var(--mut);font-weight:600}
+label input{margin-top:3px}
+.warn{background:var(--downbg);color:var(--down);padding:12px 16px;font-weight:600}
+#s{margin-bottom:14px;padding:12px 14px;border-radius:12px}
+.pr{display:flex;align-items:center;gap:10px;background:var(--paper);border-left:5px solid var(--line);border-radius:4px 10px 10px 4px;padding:10px 10px 10px 12px;margin-bottom:8px}
+.pr.on{border-left-color:var(--blue)}
+.pr .info{flex:1;min-width:0;background:none;color:var(--ink);padding:2px 0;text-align:left;border-radius:6px}
+.pr .n{display:block;font-weight:600;overflow-wrap:anywhere}
+.pr .p{display:inline-block;margin-right:10px;color:var(--mut);font-size:13px}
+.pr .n+.p{color:var(--ink)}
+.qt{display:flex;align-items:center;gap:6px}
+.qt button{width:36px;height:40px;padding:0;font-size:20px;line-height:1}
+.qt input{width:54px;text-align:center;padding:9px 2px}
+.up{color:var(--up)}.dn{color:var(--down)}
+.empty{color:var(--mut);text-align:center;padding:28px 0}
+#stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+#stat div{padding:10px;border-radius:8px;background:var(--paper);border:1.5px solid var(--line)}
+#stat span{display:block;font-size:12px;color:var(--mut)}
+#stat b{font-size:14.5px}
+.rc{background:var(--paper);border-left:5px solid var(--up);border-radius:4px 10px 10px 4px;padding:12px 14px;margin-bottom:12px}
+.rc.rg{border-left-color:var(--down)}
+.rc .hd{display:flex;justify-content:space-between;align-items:baseline}
+.rc .hd span,.rc .its{color:var(--mut);font-size:13px}
+.rc .its{margin:4px 0 8px}
+.rc .ft{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;font-size:13.5px}
+.rc .ft b{margin-left:auto;padding:3px 10px;border-radius:99px;background:var(--upbg)}
+.rc.rg .ft b{background:var(--downbg)}
+.ac{display:flex;gap:8px;margin-top:10px}
+.ac button{padding:6px 14px;font-size:13.5px}
+#bot{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1.5px solid var(--line)}
+#co{display:flex;align-items:center;gap:10px;padding:10px 16px;max-width:560px;margin:0 auto}
+#co div{flex:1;font-size:13px;color:var(--mut)}
+#co b{display:block;font-size:17px;color:var(--ink)}
+nav{display:flex;gap:8px;padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 8px)}
+nav button{flex:1;background:transparent;color:var(--mut);padding:12px}
+nav button.on{background:var(--blue);color:var(--onblue)}
+dialog{border:0;border-radius:16px;background:var(--paper);color:var(--ink);padding:20px;width:min(92vw,380px)}
+dialog::backdrop{background:rgba(10,14,30,.55)}
+dialog p{margin:0 0 16px;font-size:16px}
+dialog form{display:grid;gap:10px}
+.bt{display:flex;gap:10px}.bt button{flex:1;padding:12px}
+.x{background:none;color:var(--down);padding:6px;font-size:14px}
+#toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="warn" class="warn" hidden>Isi SUPABASE_URL dan SUPABASE_KEY di bagian script, lalu muat ulang halaman.</div>
+<header><h1>Catatan Belanja</h1><button id="add" data-a="addp">Tambah barang</button></header>
+<main>
+<section id="cart">
+  <input id="s" type="search" placeholder="Cari barang" aria-label="Cari barang" autocomplete="off">
+  <div id="items"></div>
+</section>
+<section id="rec" hidden>
+  <div id="stat"></div>
+  <div id="list"></div>
+</section>
+</main>
+<div id="bot">
+  <div id="co" hidden>
+    <div><b id="cot"></b><span id="cop"></span></div>
+    <button class="ghost" data-a="reset">Kosongkan</button>
+    <button data-a="jual">Jual</button>
+  </div>
+  <nav>
+    <button class="on" data-a="tab" data-t="cart">Kasir</button>
+    <button data-a="tab" data-t="rec">Catatan</button>
+  </nav>
+</div>
+
+<dialog id="dc"><p id="mt"></p><div class="bt"><button id="no" class="ghost">TIDAK</button><button id="yes">IYA</button></div></dialog>
+<dialog id="dp">
+  <form id="fp">
+    <h2 id="pt">Tambah barang</h2>
+    <label>Nama barang<input name="n" required autocomplete="off"></label>
+    <label>Harga modal/pcs<input name="b" type="number" min="0" inputmode="decimal" placeholder="0"></label>
+    <label>Harga jual/pcs<input name="s" type="number" min="0" inputmode="decimal" placeholder="0"></label>
+    <div class="bt"><button type="button" class="ghost" id="px">Batal</button><button>Simpan</button></div>
+    <button type="button" class="x" id="pd" hidden>Hapus barang</button>
+  </form>
+</dialog>
+<dialog id="de">
+  <form id="fe">
+    <h2>Edit catatan</h2>
+    <label>Total modal<input name="b" type="number" min="0" inputmode="decimal"></label>
+    <label>Total jual<input name="s" type="number" min="0" inputmode="decimal"></label>
+    <label>Tanggal<input name="d" type="date" required></label>
+    <div class="bt"><button type="button" class="ghost" id="cx">Batal</button><button>Simpan</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.0"></script>
+<script>
+// ====== ISI DUA BARIS INI (Supabase > Project Settings > API) ======
+const SUPABASE_URL = 'https://gqweztiwsnfppebkcfoy.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_-GIvnydp0obagS7zdmwJiQ_CJyK6Cqt';
+// ===================================================================
+
+const $ = s => document.querySelector(s);
+const rp = n => 'Rp' + Math.round(n || 0).toLocaleString('id-ID');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fd = d => new Date(d).toLocaleDateString('id-ID', {day:'numeric', month:'short', year:'numeric'});
+const nf = n => String(+(+n).toFixed(2)).replace('.', ',');
+const pn = v => Math.max(0, Math.round((parseFloat(String(v).replace(',', '.')) || 0) * 100) / 100);
+const r2 = n => Math.round(n * 100) / 100;
+let db, products = [], sales = [], tab = 'cart', pid = null, eid = null, qty = {};
+try { qty = JSON.parse(localStorage.getItem('qty') || '{}') || {}; } catch (e) {}
+const save = () => { try { localStorage.setItem('qty', JSON.stringify(qty)); } catch (e) {} };
+
+const configured = !SUPABASE_URL.startsWith('GANTI');
+if (configured) db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+else $('#warn').hidden = false;
+
+function toast(m) {
+  const t = $('#toast'); t.textContent = m; t.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2400);
+}
+async function q(p) {
+  const r = await p;
+  if (r.error) { toast('Gagal: ' + r.error.message); throw r.error; }
+  return r.data;
+}
+function ask(msg, yes) {
+  $('#mt').innerHTML = msg; $('#dc').showModal();
+  $('#yes').onclick = () => { $('#dc').close(); yes(); };
+  $('#no').onclick = () => $('#dc').close();
+}
+
+const sel = () => products.filter(p => qty[p.id] > 0);
+const tot = () => {
+  const it = sel();
+  return {it, tb: r2(it.reduce((t, p) => t + qty[p.id] * p.buy_price, 0)), ts: r2(it.reduce((t, p) => t + qty[p.id] * p.sell_price, 0))};
+};
+function paintCo() {
+  const {it, tb, ts} = tot(), pf = ts - tb;
+  $('#co').hidden = tab !== 'cart' || !it.length; if (!it.length) return;
+  $('#cot').textContent = 'Total ' + rp(ts);
+  $('#cop').textContent = it.length + ' jenis barang, ' + (pf < 0 ? 'rugi ' : 'untung ') + rp(Math.abs(pf));
+}
+function paintRow(id) {
+  const r = document.querySelector(`.pr[data-id="${id}"]`);
+  if (r) { r.classList.toggle('on', !!qty[id]); r.querySelector('.qi').value = nf(qty[id] || 0); }
+}
+function setQ(id, v) {
+  v = pn(v); if (v) qty[id] = v; else delete qty[id];
+  save(); paintRow(id); paintCo();
+}
+
+function renderItems() {
+  const k = $('#s').value.trim().toLowerCase();
+  const l = products.filter(p => p.name.toLowerCase().includes(k));
+  $('#items').innerHTML = l.length ? l.map(p => `<div class="pr ${qty[p.id] ? 'on' : ''}" data-id="${p.id}">
+    <button class="info" data-a="editp" data-id="${p.id}"><span class="n">${esc(p.name)}</span><span class="p">Jual ${rp(p.sell_price)}</span><span class="p">Modal ${rp(p.buy_price)}</span></button>
+    <div class="qt"><button data-a="dec" data-id="${p.id}" aria-label="Kurangi">&minus;</button><input class="qi" inputmode="decimal" value="${nf(qty[p.id] || 0)}" data-id="${p.id}" aria-label="Jumlah"><button data-a="inc" data-id="${p.id}" aria-label="Tambah">+</button></div></div>`).join('')
+    : `<p class="empty">${products.length ? 'Barang tidak ditemukan.' : 'Belum ada barang. Tekan Tambah barang di kanan atas.'}</p>`;
+  paintCo();
+}
+
+function render() {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  $('#cart').hidden = tab !== 'cart'; $('#rec').hidden = tab !== 'rec'; $('#add').hidden = tab !== 'cart';
+  renderItems();
+  const ps = sales.map(s => s.total_sell - s.total_buy);
+  const u = ps.filter(p => p > 0).reduce((a, b) => a + b, 0), r = -ps.filter(p => p < 0).reduce((a, b) => a + b, 0);
+  $('#stat').innerHTML = `<div><span>Untung</span><b class="up">${rp(u)}</b></div><div><span>Rugi</span><b class="dn">${rp(r)}</b></div><div><span>Bersih</span><b class="${u - r < 0 ? 'dn' : 'up'}">${rp(u - r)}</b></div>`;
+  $('#list').innerHTML = sales.length ? sales.map((s, n) => {
+    const p = ps[n], its = s.items || [];
+    return `<article class="rc ${p < 0 ? 'rg' : ''}">
+      <div class="hd"><b>${fd(s.created_at)}</b><span>${nf(its.reduce((t, i) => t + i.qty, 0))} barang</span></div>
+      <p class="its">${its.map(i => esc(i.name) + ' &times;' + nf(i.qty)).join(', ')}</p>
+      <div class="ft"><span>Modal ${rp(s.total_buy)}</span><span>Jual ${rp(s.total_sell)}</span><b class="${p < 0 ? 'dn' : 'up'}">${p < 0 ? 'Rugi' : 'Untung'} ${rp(Math.abs(p))}</b></div>
+      <div class="ac"><button class="ghost" data-a="edit" data-id="${s.id}">Edit</button><button class="ghost" data-a="dels" data-id="${s.id}">Hapus</button></div></article>`;
+  }).join('') : '<p class="empty">Belum ada catatan. Pilih barang di Kasir lalu tekan Jual.</p>';
+}
+
+async function load() {
+  if (!configured) return render();
+  try {
+    [products, sales] = await Promise.all([
+      q(db.from('products').select('*').order('name')),
+      q(db.from('sales').select('*').order('created_at', {ascending: false})
+    )]);
+    Object.keys(qty).forEach(id => { if (!products.some(p => p.id === id)) delete qty[id]; }); save();
+    render();
+  } catch (e) {}
+}
+
+function openP(p) {
+  pid = p ? p.id : null; const f = $('#fp').elements;
+  $('#pt').textContent = p ? 'Edit barang' : 'Tambah barang';
+  f.n.value = p ? p.name : ''; f.b.value = p ? p.buy_price : ''; f.s.value = p ? p.sell_price : '';
+  $('#pd').hidden = !p; $('#dp').showModal();
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, id = b.dataset.id;
+  if (a === 'tab') { tab = b.dataset.t; render(); return; }
+  if (a === 'inc') return setQ(id, (qty[id] || 0) + 1);
+  if (a === 'dec') return setQ(id, (qty[id] || 0) - 1);
+  if (a === 'reset') { qty = {}; save(); return render(); }
+  if (!configured) return toast('Isi konfigurasi Supabase dulu');
+  try {
+    if (a === 'addp') openP(null);
+    else if (a === 'editp') openP(products.find(x => x.id === id));
+    else if (a === 'jual') {
+      const {it, tb, ts} = tot(), pf = ts - tb;
+      ask(`Jual ${it.length} jenis barang?<br><small>Total ${rp(ts)}, ${pf < 0 ? 'rugi' : 'untung'} ${rp(Math.abs(pf))}</small>`, async () => {
+        try {
+          await q(db.from('sales').insert({total_buy: tb, total_sell: ts,
+            items: it.map(p => ({name: p.name, qty: qty[p.id], buy_price: p.buy_price, sell_price: p.sell_price}))}));
+          qty = {}; save(); toast('Masuk ke catatan'); tab = 'rec'; load();
+        } catch (e) {}
+      });
+    }
+    else if (a === 'edit') {
+      const s = sales.find(x => x.id === id), f = $('#fe').elements; eid = id;
+      f.b.value = s.total_buy; f.s.value = s.total_sell;
+      f.d.value = new Date(s.created_at).toLocaleDateString('sv-SE'); $('#de').showModal();
+    }
+    else if (a === 'dels') ask('Hapus catatan ini?', async () => { try { await q(db.from('sales').delete().eq('id', id)); load(); } catch (e) {} });
+  } catch (err) {}
+});
+
+document.addEventListener('change', e => { if (e.target.classList.contains('qi')) setQ(e.target.dataset.id, e.target.value); });
+document.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('qi')) e.target.select(); });
+$('#s').oninput = renderItems;
+
+$('#fp').onsubmit = async e => {
+  e.preventDefault(); if (!configured) return toast('Isi konfigurasi Supabase dulu');
+  const d = new FormData(e.target), row = {name: d.get('n').trim(), buy_price: +d.get('b') || 0, sell_price: +d.get('s') || 0};
+  try {
+    await q(pid ? db.from('products').update(row).eq('id', pid) : db.from('products').insert(row));
+    $('#dp').close(); toast(pid ? 'Barang diperbarui' : 'Barang ditambahkan'); load();
+  } catch (err) {}
+};
+$('#px').onclick = () => $('#dp').close();
+$('#pd').onclick = () => {
+  const p = products.find(x => x.id === pid); $('#dp').close();
+  ask(`Hapus <b>${esc(p.name)}</b> dari daftar barang?`, async () => { try { await q(db.from('products').delete().eq('id', p.id)); load(); } catch (e) {} });
+};
+
+$('#fe').onsubmit = async e => {
+  e.preventDefault(); const d = new FormData(e.target);
+  try {
+    await q(db.from('sales').update({total_buy: +d.get('b') || 0, total_sell: +d.get('s') || 0, created_at: new Date(d.get('d') + 'T12:00:00').toISOString()}).eq('id', eid));
+    $('#de').close(); toast('Catatan diperbarui'); load();
+  } catch (err) {}
+};
+$('#cx').onclick = () => $('#de').close();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+render(); load();
+</script>
+</body>
+</html>
