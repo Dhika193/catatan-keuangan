@@ -47,7 +47,7 @@ label input{margin-top:3px}
 #stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
 #stat div{padding:10px;border-radius:8px;background:var(--paper);border:1.5px solid var(--line)}
 #stat span{display:block;font-size:12px;color:var(--mut)}
-#stat b{font-size:14.5px}
+#stat b{font-size:13.5px;overflow-wrap:anywhere}
 .rc{background:var(--paper);border-left:5px solid var(--up);border-radius:4px 10px 10px 4px;padding:12px 14px;margin-bottom:12px}
 .rc.rg{border-left-color:var(--down)}
 .rc .hd{display:flex;justify-content:space-between;align-items:baseline}
@@ -83,6 +83,12 @@ dialog form{display:grid;gap:10px}
 #flt label{flex:1}
 #flt button{padding:10px 12px}
 .fn{margin:0 0 14px;font-size:13px;color:var(--mut)}
+#bt{background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:14px}
+#bt summary{cursor:pointer;font-weight:600}
+.ag{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.ag:last-child{border:0}
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:18px 0 8px;font-weight:600}
+.dh span{font-size:13px;color:var(--mut);font-weight:400;text-align:right}
 button:disabled{opacity:.4;cursor:not-allowed}
 #toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
@@ -105,6 +111,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   </div>
   <p class="fn" id="fn"></p>
   <div id="stat"></div>
+  <details id="bt" hidden><summary id="bts"></summary><div id="btl"></div></details>
   <div id="list"></div>
 </section>
 </main>
@@ -174,7 +181,7 @@ const fdt = d => new Date(d).toLocaleString('id-ID', {weekday:'short', day:'nume
 const nf = n => String(+(+n).toFixed(2)).replace('.', ',');
 const pn = v => Math.max(0, Math.round((parseFloat(String(v).replace(',', '.')) || 0) * 100) / 100);
 const r2 = n => Math.round(n * 100) / 100;
-let db, products = [], sales = [], tab = 'cart', pid = null, eid = null, qty = {}, pimg, jc = null, fday = '';
+let db, products = [], sales = [], tab = 'cart', pid = null, eid = null, qty = {}, pimg, jc = null, fday = new Date().toLocaleDateString('sv-SE');
 try { qty = JSON.parse(localStorage.getItem('qty') || '{}') || {}; } catch (e) {}
 const save = () => { try { localStorage.setItem('qty', JSON.stringify(qty)); } catch (e) {} };
 
@@ -235,11 +242,19 @@ function render() {
   const vs = fday ? sales.filter(s => ld(s.created_at) === fday) : sales;
   const ps = vs.map(s => s.total_sell - s.total_buy);
   $('#fn').textContent = (fday ? new Date(fday + 'T12:00:00').toLocaleDateString('id-ID', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) : 'Semua transaksi') + ': ' + vs.length + ' transaksi';
-  const u = ps.filter(p => p > 0).reduce((a, b) => a + b, 0), r = -ps.filter(p => p < 0).reduce((a, b) => a + b, 0);
-  $('#stat').innerHTML = `<div><span>Untung</span><b class="up">${rp(u)}</b></div><div><span>Rugi</span><b class="dn">${rp(r)}</b></div><div><span>Bersih</span><b class="${u - r < 0 ? 'dn' : 'up'}">${rp(u - r)}</b></div>`;
+  const sj = vs.reduce((t, x) => t + x.total_sell, 0), md = vs.reduce((t, x) => t + x.total_buy, 0), nt = sj - md;
+  $('#stat').innerHTML = `<div><span>Penjualan</span><b>${rp(sj)}</b></div><div><span>Modal</span><b>${rp(md)}</b></div><div><span>${nt < 0 ? 'Rugi' : 'Untung'}</span><b class="${nt < 0 ? 'dn' : 'up'}">${rp(Math.abs(nt))}</b></div>`;
+  const days = {}; vs.forEach(x => { const d = days[ld(x.created_at)] ??= {n: 0, s: 0, b: 0}; d.n++; d.s += x.total_sell; d.b += x.total_buy; });
+  const agg = {};
+  vs.forEach(x => (x.items || []).forEach(i => { const k = String(i.name).trim().toLowerCase(), a = agg[k] ??= {name: i.name, q: 0, t: 0}; a.q += i.qty; a.t += i.qty * i.sell_price; }));
+  const al = Object.values(agg).sort((a, b) => b.t - a.t);
+  $('#bt').hidden = !fday || !al.length;
+  $('#bts').textContent = 'Barang terjual (' + al.length + ' jenis)';
+  $('#btl').innerHTML = al.map(a => `<div class="ag"><span>${esc(a.name)} &times;${nf(a.q)}</span><b>${rp(a.t)}</b></div>`).join('');
   $('#list').innerHTML = vs.length ? vs.map((s, n) => {
-    const p = ps[n], its = s.items || [];
-    return `<article class="rc ${p < 0 ? 'rg' : ''}">
+    const p = ps[n], its = s.items || [], dk = ld(s.created_at), dd = days[dk];
+    const hd = !fday && (n === 0 || ld(vs[n - 1].created_at) !== dk) ? `<div class="dh"><b>${new Date(s.created_at).toLocaleDateString('id-ID', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})}</b><span>${dd.n} transaksi<br>Penjualan ${rp(dd.s)}, ${dd.s - dd.b < 0 ? 'rugi ' : 'untung '}${rp(Math.abs(dd.s - dd.b))}</span></div>` : '';
+    return hd + `<article class="rc ${p < 0 ? 'rg' : ''}">
       <div class="hd"><b>${fdt(s.created_at)}</b><span>${nf(its.reduce((t, i) => t + i.qty, 0))} barang</span></div>
       <p class="its">${its.map(i => esc(i.name) + ' &times;' + nf(i.qty)).join(', ')}</p>
       <div class="ft"><span>Modal ${rp(s.total_buy)}</span><span>Jual ${rp(s.total_sell)}</span>${s.paid != null ? `<span>Dibayar ${rp(s.paid)}</span><span>Kembali ${rp(s.paid - s.total_sell)}</span>` : ''}<b class="${p < 0 ? 'dn' : 'up'}">${p < 0 ? 'Rugi' : 'Untung'} ${rp(Math.abs(p))}</b></div>
@@ -369,6 +384,7 @@ $('#fe').onsubmit = async e => {
 };
 $('#cx').onclick = () => $('#de').close();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+$('#fdt').value = fday;
 render(); load();
 </script>
 </body>
