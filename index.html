@@ -79,6 +79,10 @@ dialog form{display:grid;gap:10px}
 .rpw::before{content:"Rp";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--mut);font-weight:600;font-size:15px}
 .rpw input{padding-left:38px;margin-top:0}
 .lb{display:block;font-size:12.5px;color:var(--mut);font-weight:600;margin-bottom:6px}
+#flt{display:flex;gap:8px;align-items:flex-end;margin-bottom:10px}
+#flt label{flex:1}
+#flt button{padding:10px 12px}
+.fn{margin:0 0 14px;font-size:13px;color:var(--mut)}
 button:disabled{opacity:.4;cursor:not-allowed}
 #toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
@@ -94,6 +98,12 @@ button:disabled{opacity:.4;cursor:not-allowed}
   <div id="items"></div>
 </section>
 <section id="rec" hidden>
+  <div id="flt">
+    <label>Tanggal transaksi<input id="fdt" type="date"></label>
+    <button class="ghost" data-a="today">Hari ini</button>
+    <button class="ghost" data-a="all">Semua</button>
+  </div>
+  <p class="fn" id="fn"></p>
   <div id="stat"></div>
   <div id="list"></div>
 </section>
@@ -140,7 +150,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
     <h2>Edit catatan</h2>
     <label>Total modal<span class="rpw"><input class="rpi" name="b" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required></span></label>
     <label>Total jual<span class="rpw"><input class="rpi" name="s" type="text" inputmode="numeric" autocomplete="off" placeholder="0" required></span></label>
-    <label>Tanggal<input name="d" type="date" required></label>
+    <label>Tanggal dan jam<input name="d" type="datetime-local" required></label>
     <div class="bt"><button type="button" class="ghost" id="cx">Batal</button><button>Simpan</button></div>
   </form>
 </dialog>
@@ -160,10 +170,11 @@ const num = s => Number(String(s).replace(/\D/g, '')) || 0;
 const fmt = n => money(Math.round(n || 0));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fd = d => new Date(d).toLocaleDateString('id-ID', {day:'numeric', month:'short', year:'numeric'});
+const fdt = d => new Date(d).toLocaleString('id-ID', {weekday:'short', day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
 const nf = n => String(+(+n).toFixed(2)).replace('.', ',');
 const pn = v => Math.max(0, Math.round((parseFloat(String(v).replace(',', '.')) || 0) * 100) / 100);
 const r2 = n => Math.round(n * 100) / 100;
-let db, products = [], sales = [], tab = 'cart', pid = null, eid = null, qty = {}, pimg, jc = null;
+let db, products = [], sales = [], tab = 'cart', pid = null, eid = null, qty = {}, pimg, jc = null, fday = '';
 try { qty = JSON.parse(localStorage.getItem('qty') || '{}') || {}; } catch (e) {}
 const save = () => { try { localStorage.setItem('qty', JSON.stringify(qty)); } catch (e) {} };
 
@@ -220,17 +231,20 @@ function render() {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   $('#cart').hidden = tab !== 'cart'; $('#rec').hidden = tab !== 'rec'; $('#add').hidden = tab !== 'cart';
   renderItems();
-  const ps = sales.map(s => s.total_sell - s.total_buy);
+  const ld = d => new Date(d).toLocaleDateString('sv-SE');
+  const vs = fday ? sales.filter(s => ld(s.created_at) === fday) : sales;
+  const ps = vs.map(s => s.total_sell - s.total_buy);
+  $('#fn').textContent = (fday ? new Date(fday + 'T12:00:00').toLocaleDateString('id-ID', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}) : 'Semua transaksi') + ': ' + vs.length + ' transaksi';
   const u = ps.filter(p => p > 0).reduce((a, b) => a + b, 0), r = -ps.filter(p => p < 0).reduce((a, b) => a + b, 0);
   $('#stat').innerHTML = `<div><span>Untung</span><b class="up">${rp(u)}</b></div><div><span>Rugi</span><b class="dn">${rp(r)}</b></div><div><span>Bersih</span><b class="${u - r < 0 ? 'dn' : 'up'}">${rp(u - r)}</b></div>`;
-  $('#list').innerHTML = sales.length ? sales.map((s, n) => {
+  $('#list').innerHTML = vs.length ? vs.map((s, n) => {
     const p = ps[n], its = s.items || [];
     return `<article class="rc ${p < 0 ? 'rg' : ''}">
-      <div class="hd"><b>${fd(s.created_at)}</b><span>${nf(its.reduce((t, i) => t + i.qty, 0))} barang</span></div>
+      <div class="hd"><b>${fdt(s.created_at)}</b><span>${nf(its.reduce((t, i) => t + i.qty, 0))} barang</span></div>
       <p class="its">${its.map(i => esc(i.name) + ' &times;' + nf(i.qty)).join(', ')}</p>
       <div class="ft"><span>Modal ${rp(s.total_buy)}</span><span>Jual ${rp(s.total_sell)}</span>${s.paid != null ? `<span>Dibayar ${rp(s.paid)}</span><span>Kembali ${rp(s.paid - s.total_sell)}</span>` : ''}<b class="${p < 0 ? 'dn' : 'up'}">${p < 0 ? 'Rugi' : 'Untung'} ${rp(Math.abs(p))}</b></div>
       <div class="ac"><button class="ghost" data-a="edit" data-id="${s.id}">Edit</button><button class="ghost" data-a="dels" data-id="${s.id}">Hapus</button></div></article>`;
-  }).join('') : '<p class="empty">Belum ada catatan. Pilih barang di Kasir lalu tekan Jual.</p>';
+  }).join('') : `<p class="empty">${fday ? 'Tidak ada transaksi di tanggal ini.' : 'Belum ada catatan. Pilih barang di Kasir lalu tekan Jual.'}</p>`;
 }
 
 async function load() {
@@ -274,6 +288,8 @@ document.addEventListener('click', async e => {
   if (a === 'inc') return setQ(id, (qty[id] || 0) + 1);
   if (a === 'dec') return setQ(id, (qty[id] || 0) - 1);
   if (a === 'reset') { qty = {}; save(); return render(); }
+  if (a === 'today') { fday = new Date().toLocaleDateString('sv-SE'); $('#fdt').value = fday; return render(); }
+  if (a === 'all') { fday = ''; $('#fdt').value = ''; return render(); }
   if (!configured) return toast('Isi konfigurasi Supabase dulu');
   try {
     if (a === 'addp') openP(null);
@@ -286,7 +302,8 @@ document.addEventListener('click', async e => {
     else if (a === 'edit') {
       const s = sales.find(x => x.id === id), f = $('#fe').elements; eid = id;
       f.b.value = fmt(s.total_buy); f.s.value = fmt(s.total_sell);
-      f.d.value = new Date(s.created_at).toLocaleDateString('sv-SE'); $('#de').showModal();
+      const t = new Date(s.created_at), z = n => String(n).padStart(2, '0');
+      f.d.value = `${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())}T${z(t.getHours())}:${z(t.getMinutes())}`; $('#de').showModal();
     }
     else if (a === 'dels') ask('Hapus catatan ini?', async () => { try { await q(db.from('sales').delete().eq('id', id)); load(); } catch (e) {} });
   } catch (err) {}
@@ -295,6 +312,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => { if (e.target.classList.contains('qi')) setQ(e.target.dataset.id, e.target.value); });
 document.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('qi')) e.target.select(); });
 $('#s').oninput = renderItems;
+$('#fdt').onchange = e => { fday = e.target.value; render(); };
 
 $('#fp').onsubmit = async e => {
   e.preventDefault(); if (!configured) return toast('Isi konfigurasi Supabase dulu');
@@ -345,7 +363,7 @@ $('#pd').onclick = () => {
 $('#fe').onsubmit = async e => {
   e.preventDefault(); const d = new FormData(e.target);
   try {
-    await q(db.from('sales').update({total_buy: num(d.get('b')), total_sell: num(d.get('s')), created_at: new Date(d.get('d') + 'T12:00:00').toISOString()}).eq('id', eid));
+    await q(db.from('sales').update({total_buy: num(d.get('b')), total_sell: num(d.get('s')), created_at: new Date(d.get('d')).toISOString()}).eq('id', eid));
     $('#de').close(); toast('Catatan diperbarui'); load();
   } catch (err) {}
 };
