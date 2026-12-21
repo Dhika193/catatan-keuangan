@@ -89,6 +89,12 @@ dialog form{display:grid;gap:10px}
 .ag:last-child{border:0}
 .dh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:18px 0 8px;font-weight:600}
 .dh span{font-size:13px;color:var(--mut);font-weight:400;text-align:right}
+#ll{margin-top:8px;max-height:55vh;overflow:auto}
+.li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.lm{min-width:0}
+.lm b{display:block;overflow-wrap:anywhere}
+.lm span{font-size:13px;color:var(--mut)}
+#lt{font-weight:800;font-size:18px;padding:12px 0 10px}
 button:disabled{opacity:.4;cursor:not-allowed}
 #toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.on{opacity:1}
@@ -118,7 +124,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <div id="bot">
   <div id="co" hidden>
     <div><b id="cot"></b><span id="cop"></span></div>
-    <button class="ghost" data-a="reset">Kosongkan</button>
+    <button class="ghost" data-a="list" id="lb">List</button>
     <button data-a="jual">Jual</button>
   </div>
   <nav>
@@ -128,6 +134,12 @@ button:disabled{opacity:.4;cursor:not-allowed}
 </div>
 
 <dialog id="dc"><p id="mt"></p><div class="bt"><button id="no" class="ghost">TIDAK</button><button id="yes">IYA</button></div></dialog>
+<dialog id="dl">
+  <h2>Barang dipilih</h2>
+  <div id="ll"></div>
+  <div id="lt"></div>
+  <div class="bt"><button type="button" class="ghost" data-a="reset">Kosongkan</button><button type="button" class="ghost" id="lx">Tutup</button><button type="button" data-a="jual">Jual</button></div>
+</dialog>
 <dialog id="dj">
   <form id="fj">
     <h2>Jual barang?</h2>
@@ -213,6 +225,7 @@ function paintCo() {
   const {it, tb, ts} = tot(), pf = ts - tb;
   $('#co').hidden = tab !== 'cart' || !it.length; if (!it.length) return;
   $('#cot').textContent = 'Total ' + rp(ts);
+  $('#lb').textContent = 'List (' + it.length + ')';
   $('#cop').textContent = it.length + ' jenis barang, ' + (pf < 0 ? 'rugi ' : 'untung ') + rp(Math.abs(pf));
 }
 function paintRow(id) {
@@ -221,7 +234,14 @@ function paintRow(id) {
 }
 function setQ(id, v) {
   v = pn(v); if (v) qty[id] = v; else delete qty[id];
-  save(); paintRow(id); paintCo();
+  save(); paintRow(id); paintCo(); if ($('#dl').open) renderList();
+}
+
+function renderList() {
+  const it = sel();
+  if (!it.length) { $('#dl').close(); return; }
+  $('#ll').innerHTML = it.map(p => `<div class="li"><div class="lm"><b>${esc(p.name)}</b><span>${rp(p.sell_price)} &times; ${nf(qty[p.id])} = ${rp(p.sell_price * qty[p.id])}</span></div><div class="qt"><button data-a="dec" data-id="${p.id}" aria-label="Kurangi">&minus;</button><input class="qi" inputmode="decimal" value="${nf(qty[p.id])}" data-id="${p.id}" aria-label="Jumlah"><button data-a="inc" data-id="${p.id}" aria-label="Tambah">+</button></div></div>`).join('');
+  $('#lt').textContent = 'Total ' + rp(tot().ts);
 }
 
 function renderItems() {
@@ -302,7 +322,8 @@ document.addEventListener('click', async e => {
   if (a === 'tab') { tab = b.dataset.t; render(); return; }
   if (a === 'inc') return setQ(id, (qty[id] || 0) + 1);
   if (a === 'dec') return setQ(id, (qty[id] || 0) - 1);
-  if (a === 'reset') { qty = {}; save(); return render(); }
+  if (a === 'list') { if (!sel().length) return; renderList(); return $('#dl').showModal(); }
+  if (a === 'reset') { qty = {}; save(); $('#dl').close(); return render(); }
   if (a === 'today') { fday = new Date().toLocaleDateString('sv-SE'); $('#fdt').value = fday; return render(); }
   if (a === 'all') { fday = ''; $('#fdt').value = ''; return render(); }
   if (!configured) return toast('Isi konfigurasi Supabase dulu');
@@ -310,7 +331,7 @@ document.addEventListener('click', async e => {
     if (a === 'addp') openP(null);
     else if (a === 'editp') openP(products.find(x => x.id === id));
     else if (a === 'jual') {
-      jc = tot(); const pf = jc.ts - jc.tb;
+      $('#dl').close(); jc = tot(); const pf = jc.ts - jc.tb;
       $('#jt').innerHTML = `${jc.it.length} jenis barang<br><b>Total ${rp(jc.ts)}</b><br><small>${pf < 0 ? 'Rugi' : 'Untung'} ${rp(Math.abs(pf))}</small>`;
       $('#jp').value = ''; calcJ(); $('#dj').showModal();
     }
@@ -361,6 +382,7 @@ document.addEventListener('input', e => {
 });
 $('#jpas').onclick = () => { $('#jp').value = fmt(jc.ts); calcJ(); };
 $('#no2').onclick = () => $('#dj').close();
+$('#lx').onclick = () => $('#dl').close();
 $('#fj').onsubmit = async e => {
   e.preventDefault(); const v = $('#jp').value, paid = v === '' ? null : num(v), {it, tb, ts} = jc;
   try {
